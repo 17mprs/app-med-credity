@@ -20,7 +20,18 @@ type DocType =
   | "Estratto Conto"
   | "Contratto Lavoro";
 
-type CaseStatus = "aperta" | "in_lavorazione" | "completata";
+type CaseStatus =
+  | "aperta"
+  | "in_lavorazione"
+  | "completata"
+  | "inviata";
+
+type FonteTipo = "consulente" | "partner" | "struttura";
+
+type Fonte = {
+  tipo: FonteTipo;
+  nome: string;
+};
 
 type Case = {
   id: number;
@@ -28,6 +39,20 @@ type Case = {
   stato: CaseStatus;
   consulente?: string;
   docs: Record<DocType, DocStatus>;
+  ente: string;
+  fonte: Fonte; // 👈 AGGIUNTO
+  history: {
+  date: string;
+  action: string;
+  by: string;
+}[];
+};
+
+type HubRole = "master" | "admin" | "operator";
+
+type HubUser = {
+  role: HubRole;
+  ente: string;
 };
 
 type Consultant = {
@@ -45,6 +70,12 @@ const DOC_TYPES: DocType[] = [
   "Contratto Lavoro",
 ];
 
+const ENTI = [
+  "Poste Italiane (demo)",
+  "Banca Partner (demo)",
+  "CAF / Commercialista (demo)",
+];
+
 function defaultDocs(): Record<DocType, DocStatus> {
   const o = {} as Record<DocType, DocStatus>;
   DOC_TYPES.forEach((d) => {
@@ -59,11 +90,88 @@ const MOCK_CONSULTANTS: Consultant[] = [
   { name: "Marco" },
 ];
 
+/* -------------------- USERS (FAKE LOGIN) -------------------- */
+
+type User = {
+  id: number;
+  name: string;
+  role: Role;
+  ente?: string;
+  fonte?: string;
+  consulente?: string;
+};
+
+const MOCK_USERS: User[] = [
+  {
+    id: 1,
+    name: "Admin Centrale",
+    role: "admin",
+  },
+  {
+    id: 2,
+    name: "Paolo",
+    role: "consulente",
+    consulente: "Paolo",
+  },
+  {
+    id: 3,
+    name: "Sara",
+    role: "consulente",
+    consulente: "Sara",
+  },
+  {
+    id: 4,
+    name: "CAF Roma Centro",
+    role: "partner",
+    fonte: "CAF Roma Centro",
+  },
+  {
+    id: 5,
+    name: "Rete Broker Lazio",
+    role: "partner",
+    fonte: "Rete Broker Lazio",
+  },
+  {
+    id: 6,
+    name: "HUB Poste",
+    role: "hub",
+    ente: "Poste Italiane (demo)",
+  },
+  {
+    id: 7,
+    name: "HUB Banca",
+    role: "hub",
+    ente: "Banca Partner (demo)",
+  },
+];
+
 const MOCK_CASES: Case[] = [
-  { id: 1, cliente: "Mario Rossi", stato: "aperta", docs: defaultDocs() },
+{
+  id: 1,
+  cliente: "Mario Rossi",
+  ente: "Poste Italiane (demo)",
+  fonte: {
+    tipo: "partner",
+    nome: "CAF Roma Centro",
+  },
+  stato: "aperta",
+  docs: defaultDocs(),
+  history: [
+    {
+      date: new Date().toISOString(),
+      action: "Pratica creata",
+      by: "Sistema",
+    },
+  ],
+},
   {
     id: 2,
     cliente: "Lucia Bianchi",
+    ente: "Poste Italiane (demo)",   // 👈 AGGIUNGI
+    fonte: {
+  tipo: "consulente",
+  nome: "Paolo",
+},
     stato: "in_lavorazione",
     consulente: "Paolo",
     docs: {
@@ -75,21 +183,50 @@ const MOCK_CASES: Case[] = [
       "Estratto Conto": { required: false, uploaded: false, approved: false },
       "Contratto Lavoro": { required: false, uploaded: false, approved: false },
     },
-  },
+    history: [
   {
-    id: 3,
-    cliente: "Gianni Verdi",
-    stato: "completata",
-    consulente: "Sara",
-    docs: {
-      ...defaultDocs(),
-      "Documento Identità": { required: true, uploaded: true, approved: true, fileName: "id.pdf" },
-      "Codice Fiscale": { required: true, uploaded: true, approved: true, fileName: "cf.pdf" },
-      "Busta Paga": { required: true, uploaded: true, approved: true, fileName: "bp.pdf" },
-      "ISEE": { required: false, uploaded: false, approved: false },
-      "Estratto Conto": { required: false, uploaded: false, approved: false },
-      "Contratto Lavoro": { required: false, uploaded: false, approved: false },
-    },
+    date: new Date().toISOString(),
+    action: "Pratica creata",
+    by: "Sistema",
+  },
+],
+  },
+   {
+  id: 3,
+  cliente: "Gianni Verdi",
+  ente: "Banca Partner (demo)",
+  fonte: {
+  tipo: "struttura",
+  nome: "Rete Broker Lazio",
+},
+  stato: "completata",
+  consulente: "Sara",
+  docs: {
+    ...defaultDocs(),
+    "Documento Identità": { required: true, uploaded: true, approved: true, fileName: "id.pdf" },
+    "Codice Fiscale": { required: true, uploaded: true, approved: true, fileName: "cf.pdf" },
+    "Busta Paga": { required: true, uploaded: true, approved: true, fileName: "bp.pdf" },
+    "ISEE": { required: false, uploaded: false, approved: false },
+    "Estratto Conto": { required: false, uploaded: false, approved: false },
+    "Contratto Lavoro": { required: false, uploaded: false, approved: false },
+  },
+history: [
+      {
+        date: new Date().toISOString(),
+        action: "Pratica creata",
+        by: "Rete Broker Lazio",
+      },
+      {
+        date: new Date().toISOString(),
+        action: "Documenti approvati",
+        by: "Sara",
+      },
+      {
+        date: new Date().toISOString(),
+        action: "Pratica completata",
+        by: "Sistema",
+      },
+    ],
   },
 ];
 
@@ -133,10 +270,38 @@ function countOpenCasesFor(name: string, cases: Case[]) {
   ).length;
 }
 
+function addHistory(
+  cases: Case[],
+  caseId: number,
+  action: string,
+  by: string
+) {
+  return cases.map((c) => {
+    if (c.id !== caseId) return c;
+
+    return {
+      ...c,
+      history: [
+        ...c.history,
+        {
+          date: new Date().toISOString(),
+          action,
+          by,
+        },
+      ],
+    };
+  });
+}
+
 /* -------------------- APP -------------------- */
 
 export default function App() {
-  const [role, setRole] = useState<Role | null>(null);
+ const [user, setUser] = useState<User | null>(null);
+  
+  const [hubUser] = useState<HubUser>({
+  role: "master", // prova: "admin" o "operator"
+  ente: "Poste Italiane (demo)",
+});
 
   // Per DEMO: scegliamo un consulente “attivo” (poi diventerà login vero)
 const [activeConsultant, setActiveConsultant] = useState<string>(() =>
@@ -147,10 +312,19 @@ const [activeClientCaseId, setActiveClientCaseId] = useState<number>(() =>
   loadJSON(LS_KEYS.activeClientCaseId, 2)
 );
 
-const [cases, setCases] = useState<Case[]>(() =>
-  loadJSON(LS_KEYS.cases, MOCK_CASES)
-);
+const [cases, setCases] = useState<Case[]>(() => {
+  const loaded = loadJSON(LS_KEYS.cases, MOCK_CASES);
 
+  return loaded.map((c: any) => ({
+    ...c,
+    ente: c.ente || ENTI[0],
+    fonte: c.fonte || {
+      tipo: "partner",
+      nome: "Non assegnata",
+    },
+  }));
+});
+  
 const [consultants] = useState<Consultant[]>(() =>
   loadJSON(LS_KEYS.consultants, MOCK_CONSULTANTS)
 );
@@ -160,28 +334,45 @@ useEffect(() => saveJSON(LS_KEYS.activeConsultant, activeConsultant), [activeCon
 useEffect(() => saveJSON(LS_KEYS.activeClientCaseId, activeClientCaseId), [activeClientCaseId]);
 useEffect(() => saveJSON(LS_KEYS.consultants, consultants), [consultants]);
 
-  const completedForHub = useMemo(
-    () => cases.filter((c) => c.stato === "completata"),
-    [cases]
+const completedForHub = useMemo(() => {
+  if (hubUser.role === "master") {
+    return cases.filter((c) => c.stato === "completata");
+  }
+
+  return cases.filter(
+    (c) =>
+      c.stato === "completata" &&
+      c.ente === hubUser.ente
   );
+}, [cases, hubUser]);
 
   /* ----------- ADMIN: AUTO ASSIGN ----------- */
 
- function autoAssign(caseId: number) {
+function autoAssign(caseId: number) {
   const openSorted = consultants
-    .map((c) => ({ name: c.name, openCases: countOpenCasesFor(c.name, cases) }))
+    .map((c) => ({
+      name: c.name,
+      openCases: countOpenCasesFor(c.name, cases),
+    }))
     .sort((a, b) => a.openCases - b.openCases);
 
   const chosen = openSorted[0];
   if (!chosen) return;
 
-  setCases((prev) =>
-    prev.map((c) =>
+  setCases((prev) => {
+    let updated = prev.map((c) =>
       c.id === caseId
         ? { ...c, consulente: chosen.name, stato: "in_lavorazione" }
         : c
-    )
-  );
+    );
+
+    return addHistory(
+      updated,
+      caseId,
+      `Assegnata a ${chosen.name}`,
+      "Admin"
+    );
+  });
 }
 
   /* ----------- CONSULENTE: CHECKLIST ----------- */
@@ -210,24 +401,37 @@ useEffect(() => saveJSON(LS_KEYS.consultants, consultants), [consultants]);
     );
   }
 
-  function approveDoc(caseId: number, doc: DocType) {
-    setCases((prev) =>
-      prev.map((c) => {
-        if (c.id !== caseId) return c;
-        const s = c.docs[doc];
-        if (!s.required || !s.uploaded) return c;
+ function approveDoc(caseId: number, doc: DocType) {
+  setCases((prev) => {
+    let updated = prev.map((c) => {
+      if (c.id !== caseId) return c;
 
-        const updated: Case = {
-          ...c,
-          docs: { ...c.docs, [doc]: { ...s, approved: true } },
-        };
+      const s = c.docs[doc];
+      if (!s.required || !s.uploaded) return c;
 
-        // Se tutto approvato -> completata
-        if (allRequiredApproved(updated)) updated.stato = "completata";
-        return updated;
-      })
+      const next: Case = {
+        ...c,
+        docs: {
+          ...c.docs,
+          [doc]: { ...s, approved: true },
+        },
+      };
+
+      if (allRequiredApproved(next)) {
+        next.stato = "completata";
+      }
+
+      return next;
+    });
+
+    return addHistory(
+      updated,
+      caseId,
+      `Documento approvato: ${doc}`,
+      activeConsultant
     );
-  }
+  });
+}
 
   function rejectDoc(caseId: number, doc: DocType) {
     setCases((prev) =>
@@ -250,39 +454,70 @@ useEffect(() => saveJSON(LS_KEYS.consultants, consultants), [consultants]);
 
   /* ----------- CLIENTE: UPLOAD DEMO ----------- */
 
-  function uploadDoc(caseId: number, doc: DocType, fileName: string) {
-    setCases((prev) =>
-      prev.map((c) => {
-        if (c.id !== caseId) return c;
-        const s = c.docs[doc];
-        if (!s.required) return c;
+function uploadDoc(caseId: number, doc: DocType, fileName: string) {
+  setCases((prev) => {
+    let updated = prev.map((c) => {
+      if (c.id !== caseId) return c;
 
-        return {
-          ...c,
-          stato: "in_lavorazione",
-          docs: {
-            ...c.docs,
-            [doc]: { ...s, uploaded: true, approved: false, fileName },
-          },
-        };
-      })
+      const s = c.docs[doc];
+      if (!s.required) return c;
+
+      return {
+        ...c,
+        stato: "in_lavorazione",
+        docs: {
+          ...c.docs,
+          [doc]: { ...s, uploaded: true, approved: false, fileName },
+        },
+      };
+    });
+
+    return addHistory(
+      updated,
+      caseId,
+      `Documento caricato: ${doc}`,
+      "Cliente"
     );
-  }
+  });
+}
 
+  function sendToHub(caseId: number) {
+  setCases((prev) => {
+    let updated = prev.map((c) =>
+      c.id === caseId
+        ? { ...c, stato: "inviata" }
+        : c
+    );
+
+    return addHistory(
+      updated,
+      caseId,
+      "Inviata all’ente",
+      "HUB"
+    );
+  });
+}
+  
+  
   /* -------------------- LOGIN -------------------- */
 
-  if (!role) {
+  if (!user) {
     return (
       <div style={{ padding: 20 }}>
         <h2>Accesso Demo</h2>
 
-        {(["admin", "consulente", "cliente", "partner", "hub"] as Role[]).map(
-          (r) => (
-            <div key={r} style={{ marginBottom: 10 }}>
-              <button onClick={() => setRole(r)}>{r.toUpperCase()}</button>
-            </div>
-          )
-        )}
+        <h3>Seleziona Utente</h3>
+
+{MOCK_USERS.map((u) => (
+  <div key={u.id} style={{ marginBottom: 10 }}>
+    <button
+      style={{ width: "100%", padding: 8 }}
+      onClick={() => setUser(u)}
+    >
+      {u.name} — {u.role.toUpperCase()}
+    </button>
+  </div>
+))}
 
         <hr style={{ margin: "20px 0", opacity: 0.2 }} />
 
@@ -332,7 +567,7 @@ useEffect(() => saveJSON(LS_KEYS.consultants, consultants), [consultants]);
 
   /* -------------------- ADMIN -------------------- */
 
-  if (role === "admin") {
+  if (user?.role === "admin") {
     const aperte = cases.filter((c) => c.stato === "aperta").length;
     const lavorazione = cases.filter((c) => c.stato === "in_lavorazione").length;
     const completate = cases.filter((c) => c.stato === "completata").length;
@@ -347,6 +582,20 @@ useEffect(() => saveJSON(LS_KEYS.consultants, consultants), [consultants]);
           <li>In Lavorazione: {lavorazione}</li>
           <li>Completate (pronte HUB): {completate}</li>
         </ul>
+
+        <h4>Performance Fonti</h4>
+
+{["consulente", "partner", "struttura"].map((t) => {
+  const count = cases.filter(
+    (c) => c.fonte.tipo === t
+  ).length;
+
+  return (
+    <div key={t}>
+      {t}: {count} pratiche
+    </div>
+  );
+})}
 
         <h4>Consulenti</h4>
         {consultants.map((c) => (
@@ -377,26 +626,54 @@ useEffect(() => saveJSON(LS_KEYS.consultants, consultants), [consultants]);
             <br />
             Consulente: {c.consulente || "Non assegnato"}
             <br />
+            <div>
+  Fonte: {c.fonte.nome} ({c.fonte.tipo})
+</div>
+<details style={{ marginTop: 6 }}>
+  <summary>Storico</summary>
 
+  {c.history.map((h, i) => (
+    <div key={i} style={{ fontSize: 12, opacity: 0.8 }}>
+      {new Date(h.date).toLocaleString()} — {h.action} ({h.by})
+    </div>
+  ))}
+</details>
             {!c.consulente && (
               <button onClick={() => autoAssign(c.id)}>Auto assegna</button>
             )}
+            <select
+  value={c.ente}
+  onChange={(e) =>
+    setCases(prev =>
+      prev.map(x =>
+        x.id === c.id
+          ? { ...x, ente: e.target.value }
+          : x
+      )
+    )
+  }
+>
+  {ENTI.map((e) => (
+  <option key={e} value={e}>
+    {e}
+  </option>
+))}
+</select>
           </div>
         ))}
 
         <br />
-        <button onClick={() => setRole(null)}>Logout</button>
+        <button onClick={() => setUser(null)}>Logout</button>
       </div>
     );
   }
 
   /* -------------------- CONSULENTE -------------------- */
 
-if (role === "consulente") {
+if (user?.role === "consulente") {
+
   const myCases = cases.filter(
-    (c) =>
-      (c.consulente || "").trim().toLowerCase() ===
-      activeConsultant.trim().toLowerCase()
+    (c) => c.consulente === user.consulente
   );
 
   return (
@@ -520,21 +797,47 @@ if (role === "consulente") {
         ))
       )}
 
-      <button onClick={() => setRole(null)}>Logout</button>
+      <button onClick={() => setUser(null)}>Logout</button>
     </div>
   );
 }
 
+    /* -------------------- PARTNERs -------------------- */
+
+  if (user?.role === "partner") {
+  const myCases = cases.filter(
+    (c) => c.fonte.nome === user.fonte
+  );
+
+  return (
+    <div style={{ padding: 20 }}>
+      <h2>Dashboard PARTNER</h2>
+
+      <p>Fonte: {user.name}</p>
+
+      {myCases.map((c) => (
+        <div key={c.id} style={{ border: "1px solid #444", padding: 10, marginBottom: 10 }}>
+          <b>#{c.id}</b> — {c.cliente}
+          <br />
+          Stato: {c.stato}
+        </div>
+      ))}
+
+      <button onClick={() => setUser(null)}>Logout</button>
+    </div>
+  );
+}
+  
   /* -------------------- CLIENTE -------------------- */
 
-  if (role === "cliente") {
+  if (user?.role === "cliente") {
     const c = cases.find((x) => x.id === activeClientCaseId);
 
     if (!c) {
       return (
         <div style={{ padding: 20 }}>
           <p>Pratica non trovata.</p>
-          <button onClick={() => setRole(null)}>Logout</button>
+          <button onClick={() => setUser(null)}>Logout</button>
         </div>
       );
     }
@@ -604,14 +907,21 @@ if (role === "consulente") {
           );
         })}
 
-        <button onClick={() => setRole(null)}>Logout</button>
+        <button onClick={() => setUser(null)}>Logout</button>
       </div>
     );
   }
 
   /* -------------------- HUB -------------------- */
 
-  if (role === "hub") {
+if (user?.role === "hub") {
+
+  const myCases = cases.filter(
+    (c) =>
+      c.stato === "completata" &&
+      c.ente === user.ente
+  );
+    
     return (
       <div style={{ padding: 20 }}>
         <h2>HUB Centrale</h2>
@@ -619,9 +929,9 @@ if (role === "consulente") {
           Qui vedi le pratiche <b>completate</b> e pronte per invio.
         </p>
 
-        {completedForHub.length === 0 && <p>Nessuna pratica completata.</p>}
+        {myCases.length === 0 && <p>Nessuna pratica completata.</p>}
 
-        {completedForHub.map((c) => (
+        {myCases.map((c) => (
           <div
             key={c.id}
             style={{
@@ -634,13 +944,32 @@ if (role === "consulente") {
             <br />
             Consulente: {c.consulente || "—"}
             <br />
-            Stato: {c.stato} ✅
-            <br />
-            Azione (demo): <button onClick={() => alert("Inviata a banca (demo)")}>Invia a ente</button>
+           Stato: {c.stato}
+
+{c.stato === "inviata" && (
+  <span style={{ marginLeft: 8, color: "green" }}>
+    📤 INVIATA
+  </span>
+)}
+
+<br />
+            Azione (demo):  <details style={{ marginTop: 6 }}>
+  <summary>Storico</summary>
+
+  {c.history.map((h, i) => (
+    <div key={i} style={{ fontSize: 12, opacity: 0.8 }}>
+      {new Date(h.date).toLocaleString()} — {h.action} ({h.by})
+    </div>
+  ))}
+</details>
+         {c.stato !== "inviata" && (
+  <button onClick={() => sendToHub(c.id)}>
+    Segna come Inviata
+  </button>
+)}
           </div>
         ))}
-
-        <button onClick={() => setRole(null)}>Logout</button>
+        <button onClick={() => setUser(null)}>Logout</button>
       </div>
     );
   }
@@ -648,9 +977,9 @@ if (role === "consulente") {
   /* Partner placeholder */
   return (
     <div style={{ padding: 20 }}>
-      <h2>Dashboard {role.toUpperCase()}</h2>
+     <h2>Dashboard {user?.role.toUpperCase()}</h2>
       <p>Area in costruzione</p>
-      <button onClick={() => setRole(null)}>Logout</button>
+      <button onClick={() => setUser(null)}>Logout</button>
     </div>
   );
 }
