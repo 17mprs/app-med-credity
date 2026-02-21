@@ -167,24 +167,22 @@ useEffect(() => saveJSON(LS_KEYS.consultants, consultants), [consultants]);
 
   /* ----------- ADMIN: AUTO ASSIGN ----------- */
 
-  function autoAssign(caseId: number) {
-    const openSorted = [...consultants]
-     const openSorted = consultants
-  .map((c) => ({ name: c.name, openCases: countOpenCasesFor(c.name, cases) }))
-  .sort((a, b) => a.openCases - b.openCases);
-      .sort((a, b) => a.openCases - b.openCases);
+ function autoAssign(caseId: number) {
+  const openSorted = consultants
+    .map((c) => ({ name: c.name, openCases: countOpenCasesFor(c.name, cases) }))
+    .sort((a, b) => a.openCases - b.openCases);
 
-    const chosen = openSorted[0];
-    if (!chosen) return;
+  const chosen = openSorted[0];
+  if (!chosen) return;
 
-    setCases((prev) =>
-      prev.map((c) =>
-        c.id === caseId
-          ? { ...c, consulente: chosen.name, stato: "in_lavorazione" }
-          : c
-      )
-    );
-  }
+  setCases((prev) =>
+    prev.map((c) =>
+      c.id === caseId
+        ? { ...c, consulente: chosen.name, stato: "in_lavorazione" }
+        : c
+    )
+  );
+}
 
   /* ----------- CONSULENTE: CHECKLIST ----------- */
 
