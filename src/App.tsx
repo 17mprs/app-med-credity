@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 /* -------------------- TYPES -------------------- */
 
@@ -32,7 +32,6 @@ type Case = {
 
 type Consultant = {
   name: string;
-  openCases: number;
 };
 
 /* -------------------- MOCK DATA -------------------- */
@@ -55,9 +54,9 @@ function defaultDocs(): Record<DocType, DocStatus> {
 }
 
 const MOCK_CONSULTANTS: Consultant[] = [
-  { name: "Paolo", openCases: 1 },
-  { name: "Sara", openCases: 0 },
-  { name: "Marco", openCases: 0 },
+  { name: "Paolo" },
+  { name: "Sara" },
+  { name: "Marco" },
 ];
 
 const MOCK_CASES: Case[] = [
@@ -94,6 +93,28 @@ const MOCK_CASES: Case[] = [
   },
 ];
 
+const LS_KEYS = {
+  cases: "demo_cases_v1",
+  consultants: "demo_consultants_v1",
+  activeConsultant: "demo_activeConsultant_v1",
+  activeClientCaseId: "demo_activeClientCaseId_v1",
+};
+
+function loadJSON<T>(key: string, fallback: T): T {
+  try {
+    if (typeof window === "undefined") return fallback;
+    const raw = window.localStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as T) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function saveJSON(key: string, value: any) {
+  if (typeof window === "undefined") return;
+  window.localStorage.setItem(key, JSON.stringify(value));
+}
+
 /* -------------------- HELPERS -------------------- */
 
 function allRequiredApproved(c: Case): boolean {
@@ -118,11 +139,26 @@ export default function App() {
   const [role, setRole] = useState<Role | null>(null);
 
   // Per DEMO: scegliamo un consulente “attivo” (poi diventerà login vero)
-  const [activeConsultant, setActiveConsultant] = useState<string>("Paolo");
-  const [activeClientCaseId, setActiveClientCaseId] = useState<number>(2);
+const [activeConsultant, setActiveConsultant] = useState<string>(() =>
+  loadJSON(LS_KEYS.activeConsultant, "Paolo")
+);
 
-  const [cases, setCases] = useState<Case[]>(MOCK_CASES);
-  const [consultants] = useState<Consultant[]>(MOCK_CONSULTANTS);
+const [activeClientCaseId, setActiveClientCaseId] = useState<number>(() =>
+  loadJSON(LS_KEYS.activeClientCaseId, 2)
+);
+
+const [cases, setCases] = useState<Case[]>(() =>
+  loadJSON(LS_KEYS.cases, MOCK_CASES)
+);
+
+const [consultants] = useState<Consultant[]>(() =>
+  loadJSON(LS_KEYS.consultants, MOCK_CONSULTANTS)
+);
+
+useEffect(() => saveJSON(LS_KEYS.cases, cases), [cases]);
+useEffect(() => saveJSON(LS_KEYS.activeConsultant, activeConsultant), [activeConsultant]);
+useEffect(() => saveJSON(LS_KEYS.activeClientCaseId, activeClientCaseId), [activeClientCaseId]);
+useEffect(() => saveJSON(LS_KEYS.consultants, consultants), [consultants]);
 
   const completedForHub = useMemo(
     () => cases.filter((c) => c.stato === "completata"),
@@ -282,6 +318,14 @@ export default function App() {
             ))}
           </select>
         </div>
+        <button
+  onClick={() => {
+    Object.values(LS_KEYS).forEach((k) => localStorage.removeItem(k));
+    window.location.reload();
+  }}
+>
+  Reset Demo
+</button>
       </div>
     );
   }
@@ -324,7 +368,12 @@ export default function App() {
           >
             <b>#{c.id}</b> — {c.cliente}
             <br />
-            Stato: {c.stato}
+            Stato: {c.stato}{" "}
+{c.stato === "completata" && (
+  <span style={{ marginLeft: 8, padding: "2px 8px", border: "1px solid #666", borderRadius: 999 }}>
+    ✅ Pronta HUB
+  </span>
+)}
             <br />
             Consulente: {c.consulente || "Non assegnato"}
             <br />
@@ -565,6 +614,27 @@ if (role === "consulente") {
             Consulente: {c.consulente || "—"}
             <br />
             Stato: {c.stato} ✅
+            {(() => {
+  const requiredCount = DOC_TYPES.filter((d) => c.docs[d].required).length;
+  const approvedCount = DOC_TYPES.filter(
+    (d) => c.docs[d].required && c.docs[d].approved
+  ).length;
+
+  return (
+    <div style={{ marginTop: 6, opacity: 0.9 }}>
+      Checklist: <b>{approvedCount}/{requiredCount}</b> approvati
+      <div style={{ border: "1px solid #444", height: 10, marginTop: 6, borderRadius: 999, overflow: "hidden" }}>
+        <div
+          style={{
+            height: "100%",
+            width: requiredCount === 0 ? "0%" : `${Math.round((approvedCount / requiredCount) * 100)}%`,
+            background: "#2ecc71",
+          }}
+        />
+      </div>
+    </div>
+  );
+})()}
             <br />
             Azione (demo): <button onClick={() => alert("Inviata a banca (demo)")}>Invia a ente</button>
           </div>
