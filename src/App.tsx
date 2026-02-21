@@ -343,42 +343,50 @@ export default function App() {
 
   /* -------------------- CONSULENTE -------------------- */
 
-  if (role === "consulente") {
-    const myCases = cases.filter((c) => c.consulente === activeConsultant);
+ if (role === "consulente") {
+  const myCases = cases.filter(
+    (c) =>
+      (c.consulente || "").trim().toLowerCase() ===
+      activeConsultant.trim().toLowerCase()
+  );
 
-    return (
-      <div style={{ padding: 20 }}>
-        <h2>Dashboard CONSULENTE</h2>
-        <p style={{ opacity: 0.8 }}>
-          Consulente attivo (demo): <b>{activeConsultant}</b>
-        </p>
+  return (
+    <div style={{ padding: 20 }}>
+      <h2>Dashboard CONSULENTE</h2>
 
-        {myCases.length === 0 && (
-          <p>Nessuna pratica assegnata a questo consulente.</p>
-        )}
+      {/* Selettore consulente DENTRO l'area consulente */}
+      <div style={{ marginBottom: 12 }}>
+        <label>Consulente attivo (demo): </label>
+        <select
+          value={activeConsultant}
+          onChange={(e) => setActiveConsultant(e.target.value)}
+        >
+          {consultants.map((c) => (
+            <option key={c.name} value={c.name}>
+              {c.name}
+            </option>
+          ))}
+        </select>
+      </div>
 
-        {myCases.map((c) => {
-          const ready = allRequiredApproved(c);
-          const requiredCount = DOC_TYPES.filter((d) => c.docs[d].required).length;
-          const approvedCount = DOC_TYPES.filter(
-            (d) => c.docs[d].required && c.docs[d].approved
-          ).length;
-
-          return (
-            <div
-              key={c.id}
-              style={{
-                border: "1px solid #444",
-                padding: 10,
-                marginBottom: 14,
-              }}
-            >
-              <b>#{c.id}</b> — {c.cliente}
-              <br />
-              Stato: {c.stato} {ready ? "✅" : ""}
-              <br />
-              Checklist: {approvedCount}/{requiredCount} approvati
-              <br />
+      {myCases.length === 0 ? (
+        <p>Nessuna pratica assegnata a {activeConsultant}.</p>
+      ) : (
+        myCases.map((c) => (
+          <div
+            key={c.id}
+            style={{
+              border: "1px solid #444",
+              padding: 10,
+              marginBottom: 14,
+            }}
+          >
+            <b>#{c.id}</b> — {c.cliente}
+            <br />
+            Stato: {c.stato}
+            <br />
+            Consulente: {c.consulente}
+            <br />
 
               <details style={{ marginTop: 10 }}>
                 <summary>Gestisci checklist documenti</summary>
@@ -438,15 +446,15 @@ export default function App() {
                     );
                   })}
                 </div>
-              </details>
-            </div>
-          );
-        })}
+               </details>
+          </div>
+        ))
+      )}
 
-        <button onClick={() => setRole(null)}>Logout</button>
-      </div>
-    );
-  }
+      <button onClick={() => setRole(null)}>Logout</button>
+    </div>
+  );
+}
 
   /* -------------------- CLIENTE -------------------- */
 
