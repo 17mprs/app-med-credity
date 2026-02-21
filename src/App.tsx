@@ -122,7 +122,7 @@ export default function App() {
   const [activeClientCaseId, setActiveClientCaseId] = useState<number>(2);
 
   const [cases, setCases] = useState<Case[]>(MOCK_CASES);
-  const [consultants, setConsultants] = useState<Consultant[]>(MOCK_CONSULTANTS);
+  const [consultants] = useState<Consultant[]>(MOCK_CONSULTANTS);
 
   const completedForHub = useMemo(
     () => cases.filter((c) => c.stato === "completata"),
@@ -343,7 +343,7 @@ export default function App() {
 
   /* -------------------- CONSULENTE -------------------- */
 
- if (role === "consulente") {
+if (role === "consulente") {
   const myCases = cases.filter(
     (c) =>
       (c.consulente || "").trim().toLowerCase() ===
@@ -354,7 +354,6 @@ export default function App() {
     <div style={{ padding: 20 }}>
       <h2>Dashboard CONSULENTE</h2>
 
-      {/* Selettore consulente DENTRO l'area consulente */}
       <div style={{ marginBottom: 12 }}>
         <label>Consulente attivo (demo): </label>
         <select
@@ -388,65 +387,65 @@ export default function App() {
             Consulente: {c.consulente}
             <br />
 
-              <details style={{ marginTop: 10 }}>
-                <summary>Gestisci checklist documenti</summary>
+            <details style={{ marginTop: 10 }}>
+              <summary>Gestisci checklist documenti</summary>
 
-                <div style={{ marginTop: 10 }}>
-                  {DOC_TYPES.map((d) => {
-                    const s = c.docs[d];
-                    return (
-                      <div
-                        key={d}
-                        style={{
-                          borderTop: "1px dashed #444",
-                          paddingTop: 8,
-                          marginTop: 8,
-                        }}
-                      >
-                        <b>{d}</b>
-                        <br />
+              <div style={{ marginTop: 10 }}>
+                {DOC_TYPES.map((d) => {
+                  const s = c.docs[d];
+                  return (
+                    <div
+                      key={d}
+                      style={{
+                        borderTop: "1px dashed #444",
+                        paddingTop: 8,
+                        marginTop: 8,
+                      }}
+                    >
+                      <b>{d}</b>
+                      <br />
 
-                        <label>
-                          <input
-                            type="checkbox"
-                            checked={s.required}
-                            onChange={() => toggleRequired(c.id, d)}
-                          />{" "}
-                          Richiesto
-                        </label>
+                      <label>
+                        <input
+                          type="checkbox"
+                          checked={s.required}
+                          onChange={() => toggleRequired(c.id, d)}
+                        />{" "}
+                        Richiesto
+                      </label>
 
-                        <div style={{ opacity: 0.85, marginTop: 4 }}>
-                          Stato:{" "}
-                          {!s.required
-                            ? "—"
-                            : s.approved
-                            ? "APPROVATO ✅"
-                            : s.uploaded
-                            ? "CARICATO (da approvare)"
-                            : "MANCANTE"}
-                        </div>
-
-                        {s.required && s.uploaded && !s.approved && (
-                          <div style={{ marginTop: 6 }}>
-                            <button onClick={() => approveDoc(c.id, d)}>
-                              Approva
-                            </button>{" "}
-                            <button onClick={() => rejectDoc(c.id, d)}>
-                              Richiedi nuovo upload
-                            </button>
-                          </div>
-                        )}
-
-                        {s.fileName && (
-                          <div style={{ marginTop: 4, opacity: 0.8 }}>
-                            File: {s.fileName}
-                          </div>
-                        )}
+                      <div style={{ opacity: 0.85, marginTop: 4 }}>
+                        Stato:{" "}
+                        {!s.required
+                          ? "—"
+                          : s.approved
+                          ? "APPROVATO ✅"
+                          : s.uploaded
+                          ? "CARICATO (da approvare)"
+                          : "MANCANTE"}
                       </div>
-                    );
-                  })}
-                </div>
-               </details>
+
+                      {s.required && s.uploaded && !s.approved && (
+                        <div style={{ marginTop: 6 }}>
+                          <button onClick={() => approveDoc(c.id, d)}>
+                            Approva
+                          </button>{" "}
+                          <button onClick={() => rejectDoc(c.id, d)}>
+                            Richiedi nuovo upload
+                          </button>
+                        </div>
+                      )}
+
+                      {s.fileName && (
+                        <div style={{ marginTop: 4, opacity: 0.8 }}>
+                          File: {s.fileName}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </details>
           </div>
         ))
       )}
