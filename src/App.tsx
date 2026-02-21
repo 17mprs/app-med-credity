@@ -169,7 +169,9 @@ useEffect(() => saveJSON(LS_KEYS.consultants, consultants), [consultants]);
 
   function autoAssign(caseId: number) {
     const openSorted = [...consultants]
-      .map((c) => ({ ...c, openCases: countOpenCasesFor(c.name, cases) }))
+     const openSorted = consultants
+  .map((c) => ({ name: c.name, openCases: countOpenCasesFor(c.name, cases) }))
+  .sort((a, b) => a.openCases - b.openCases);
       .sort((a, b) => a.openCases - b.openCases);
 
     const chosen = openSorted[0];
@@ -432,9 +434,30 @@ if (role === "consulente") {
             <b>#{c.id}</b> — {c.cliente}
             <br />
             Stato: {c.stato}
-            <br />
+             <br />
             Consulente: {c.consulente}
             <br />
+            {(() => {
+  const requiredCount = DOC_TYPES.filter((d) => c.docs[d].required).length;
+  const approvedCount = DOC_TYPES.filter(
+    (d) => c.docs[d].required && c.docs[d].approved
+  ).length;
+
+  return (
+    <div style={{ marginTop: 6, opacity: 0.9 }}>
+      Checklist: <b>{approvedCount}/{requiredCount}</b> approvati
+      <div style={{ border: "1px solid #444", height: 10, marginTop: 6, borderRadius: 999, overflow: "hidden" }}>
+        <div
+          style={{
+            height: "100%",
+            width: requiredCount === 0 ? "0%" : `${Math.round((approvedCount / requiredCount) * 100)}%`,
+            background: "#999",
+          }}
+        />
+      </div>
+    </div>
+  );
+})()}
 
             <details style={{ marginTop: 10 }}>
               <summary>Gestisci checklist documenti</summary>
@@ -614,27 +637,6 @@ if (role === "consulente") {
             Consulente: {c.consulente || "—"}
             <br />
             Stato: {c.stato} ✅
-            {(() => {
-  const requiredCount = DOC_TYPES.filter((d) => c.docs[d].required).length;
-  const approvedCount = DOC_TYPES.filter(
-    (d) => c.docs[d].required && c.docs[d].approved
-  ).length;
-
-  return (
-    <div style={{ marginTop: 6, opacity: 0.9 }}>
-      Checklist: <b>{approvedCount}/{requiredCount}</b> approvati
-      <div style={{ border: "1px solid #444", height: 10, marginTop: 6, borderRadius: 999, overflow: "hidden" }}>
-        <div
-          style={{
-            height: "100%",
-            width: requiredCount === 0 ? "0%" : `${Math.round((approvedCount / requiredCount) * 100)}%`,
-            background: "#2ecc71",
-          }}
-        />
-      </div>
-    </div>
-  );
-})()}
             <br />
             Azione (demo): <button onClick={() => alert("Inviata a banca (demo)")}>Invia a ente</button>
           </div>
