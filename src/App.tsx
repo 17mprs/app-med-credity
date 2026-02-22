@@ -20,6 +20,13 @@ type DocType =
   | "Estratto Conto"
   | "Contratto Lavoro";
 
+const STATUS = {
+  APERTA: "aperta",
+  LAVORAZIONE: "in_lavorazione",
+  COMPLETATA: "completata",
+  INVIATA: "inviata",
+} as const;
+
 type CaseStatus =
   | "aperta"
   | "in_lavorazione"
@@ -172,7 +179,7 @@ const MOCK_CASES: Case[] = [
   tipo: "consulente",
   nome: "Paolo",
 },
-    stato: "in_lavorazione",
+    stato: STATUS.IN_LAVORAZIONE,
     consulente: "Paolo",
     docs: {
       ...defaultDocs(),
@@ -199,7 +206,7 @@ const MOCK_CASES: Case[] = [
   tipo: "struttura",
   nome: "Rete Broker Lazio",
 },
-  stato: "completata",
+  stato: STATUS.COMPLETATA,
   consulente: "Sara",
   docs: {
     ...defaultDocs(),
@@ -334,11 +341,6 @@ useEffect(() => saveJSON(LS_KEYS.activeConsultant, activeConsultant), [activeCon
 useEffect(() => saveJSON(LS_KEYS.activeClientCaseId, activeClientCaseId), [activeClientCaseId]);
 useEffect(() => saveJSON(LS_KEYS.consultants, consultants), [consultants]);
 
-const completedForHub = useMemo(() => {
-  if (hubUser.role === "master") {
-    return cases.filter((c) => c.stato === "completata");
-  }
-
   return cases.filter(
     (c) =>
       c.stato === "completata" &&
@@ -362,7 +364,7 @@ function autoAssign(caseId: number) {
   setCases((prev) => {
     let updated = prev.map((c) =>
       c.id === caseId
-        ? { ...c, consulente: chosen.name, stato: "in_lavorazione" }
+        ? { ...c, consulente: chosen.name, stato: STATUS.IN_LAVORAZIONE }
         : c
     );
 
@@ -442,7 +444,7 @@ function autoAssign(caseId: number) {
         // reject = uploaded true ma approved false, e rimuovo fileName (demo)
         return {
           ...c,
-          stato: "in_lavorazione",
+          stato: STATUS.IN_LAVORAZIONE,
           docs: {
             ...c.docs,
             [doc]: { ...s, uploaded: false, approved: false, fileName: undefined },
@@ -464,7 +466,7 @@ function uploadDoc(caseId: number, doc: DocType, fileName: string) {
 
       return {
         ...c,
-        stato: "in_lavorazione",
+        stato: STATUS.IN_LAVORAZIONE,
         docs: {
           ...c.docs,
           [doc]: { ...s, uploaded: true, approved: false, fileName },
@@ -485,7 +487,7 @@ function uploadDoc(caseId: number, doc: DocType, fileName: string) {
   setCases((prev) => {
     let updated = prev.map((c) =>
       c.id === caseId
-        ? { ...c, stato: "inviata" }
+        ? { ...c, stato: STATUS.INVIATA }
         : c
     );
 
@@ -977,7 +979,7 @@ if (user?.role === "hub") {
   /* Partner placeholder */
   return (
     <div style={{ padding: 20 }}>
-     <h2>Dashboard {user?.role.toUpperCase()}</h2>
+     <h2>Dashboard {{user && user.role.toUpperCase()}}</h2>
       <p>Area in costruzione</p>
       <button onClick={() => setUser(null)}>Logout</button>
     </div>
