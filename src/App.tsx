@@ -298,7 +298,18 @@ function addHistory(
 
 /* -------------------- APP -------------------- */
 
+function Page({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="min-h-screen opera-bg">
+      <div className="max-w-7xl mx-auto px-6 py-12">
+        {children}
+      </div>
+    </div>
+  );
+}
+
 export default function App() {
+
  const [user, setUser] = useState<User | null>(null);
   
   const [hubUser] = useState<HubUser>({
@@ -501,38 +512,44 @@ function uploadDoc(caseId: number, doc: DocType, fileName: string) {
     );
   });
 }
-  
-  
-  /* -------------------- LOGIN -------------------- */
 
-  if (!user) {
-    return (
-      <div style={{ padding: 20 }}>
-        <h2>Accesso Demo</h2>
+/* -------------------- LOGIN -------------------- */
 
-        <h3>Seleziona Utente</h3>
+if (!user) {
+  return (
+    <Page>
 
-{MOCK_USERS.map((u) => (
-  <div key={u.id} style={{ marginBottom: 10 }}>
-    <button
-      style={{ width: "100%", padding: 8 }}
-      onClick={() => setUser(u)}
-    >
-      {u.name} — {u.role.toUpperCase()}
-    </button>
-  </div>
-))}
+      <div className="max-w-md mx-auto glass-card p-6">
+     <h2 className="text-3xl font-bold mb-6 text-center opera-title">
+  Accesso Demo
+</h2>
 
-        <hr style={{ margin: "20px 0", opacity: 0.2 }} />
+        <h3 className="mb-4">Seleziona Utente</h3>
 
-        <p style={{ opacity: 0.8 }}>
-          (Demo) Se entri come <b>CONSULENTE</b> o <b>CLIENTE</b> puoi cambiare
-          profilo qui:
+        {MOCK_USERS.map((u) => (
+          <div key={u.id} className="mb-2">
+
+            <button
+              className="w-full opera-btn"
+              onClick={() => setUser(u)}
+            >
+              {u.name} — {u.role.toUpperCase()}
+            </button>
+
+          </div>
+        ))}
+
+        <hr className="my-6 opacity-20" />
+
+        <p className="opacity-80 mb-4">
+          (Demo) Cambia profilo attivo:
         </p>
 
-        <div style={{ marginBottom: 10 }}>
-          <label>Consulente attivo: </label>
+        <div className="mb-3">
+          <label className="block mb-1">Consulente:</label>
+
           <select
+  className="w-full input-glass"
             value={activeConsultant}
             onChange={(e) => setActiveConsultant(e.target.value)}
           >
@@ -544,9 +561,11 @@ function uploadDoc(caseId: number, doc: DocType, fileName: string) {
           </select>
         </div>
 
-        <div>
-          <label>Cliente (ID pratica): </label>
+        <div className="mb-4">
+          <label className="block mb-1">Cliente:</label>
+
           <select
+  className="w-full input-glass"
             value={activeClientCaseId}
             onChange={(e) => setActiveClientCaseId(Number(e.target.value))}
           >
@@ -557,17 +576,24 @@ function uploadDoc(caseId: number, doc: DocType, fileName: string) {
             ))}
           </select>
         </div>
+
         <button
-  onClick={() => {
-    Object.values(LS_KEYS).forEach((k) => localStorage.removeItem(k));
-    window.location.reload();
-  }}
->
-  Reset Demo
-</button>
+  className="w-full bg-red-500 text-white rounded-xl py-2 shadow hover:shadow-lg transition"
+          onClick={() => {
+            Object.values(LS_KEYS).forEach((k) =>
+              localStorage.removeItem(k)
+            );
+            window.location.reload();
+          }}
+        >
+          Reset Demo
+        </button>
+
       </div>
-    );
-  }
+
+    </Page>
+  );
+}
 
   /* -------------------- ADMIN -------------------- */
 
@@ -577,99 +603,80 @@ const lavorazione = cases.filter((c) => c.stato === STATUS.LAVORAZIONE).length;
     const completate = cases.filter((c) => c.stato === STATUS.COMPLETATA).length;
 
     return (
-      <div style={{ padding: 20 }}>
-        <h2>Dashboard ADMIN</h2>
+  <Page>
 
-        <h4>KPI</h4>
-        <ul>
-          <li>Pratiche Aperte: {aperte}</li>
-          <li>In Lavorazione: {lavorazione}</li>
-          <li>Completate (pronte HUB): {completate}</li>
-        </ul>
+    <h2 className="text-3xl font-bold mb-6 opera-title">
+  Dashboard Admin
+</h2>
 
-        <h4>Performance Fonti</h4>
+    <div className="grid grid-cols-3 gap-4 mb-8">
 
-{["consulente", "partner", "struttura"].map((t) => {
-  const count = cases.filter(
-    (c) => c.fonte.tipo === t
-  ).length;
-
-  return (
-    <div key={t}>
-      {t}: {count} pratiche
-    </div>
-  );
-})}
-
-        <h4>Consulenti</h4>
-        {consultants.map((c) => (
-          <div key={c.name} style={{ marginBottom: 6 }}>
-            {c.name} — Pratiche aperte: {countOpenCasesFor(c.name, cases)}
-          </div>
-        ))}
-
-        <h4 style={{ marginTop: 20 }}>Pratiche</h4>
-
-        {cases.map((c) => (
-          <div
-            key={c.id}
-            style={{
-              border: "1px solid #444",
-              padding: 10,
-              marginBottom: 10,
-            }}
-          >
-            <b>#{c.id}</b> — {c.cliente}
-            <br />
-            Stato: {c.stato}{" "}
-{c.stato === STATUS.COMPLETATA && (
-  <span style={{ marginLeft: 8, padding: "2px 8px", border: "1px solid #666", borderRadius: 999 }}>
-    ✅ Pronta HUB
-  </span>
-)}
-            <br />
-            Consulente: {c.consulente || "Non assegnato"}
-            <br />
-            <div>
-  Fonte: {c.fonte.nome} ({c.fonte.tipo})
-</div>
-<details style={{ marginTop: 6 }}>
-  <summary>Storico</summary>
-
-  {c.history.map((h, i) => (
-    <div key={i} style={{ fontSize: 12, opacity: 0.8 }}>
-      {new Date(h.date).toLocaleString()} — {h.action} ({h.by})
-    </div>
-  ))}
-</details>
-            {!c.consulente && (
-              <button onClick={() => autoAssign(c.id)}>Auto assegna</button>
-            )}
-            <select
-  value={c.ente}
-  onChange={(e) =>
-    setCases(prev =>
-      prev.map(x =>
-        x.id === c.id
-          ? { ...x, ente: e.target.value }
-          : x
-      )
-    )
-  }
->
-  {ENTI.map((e) => (
-  <option key={e} value={e}>
-    {e}
-  </option>
-))}
-</select>
-          </div>
-        ))}
-
-        <br />
-        <button onClick={() => setUser(null)}>Logout</button>
+      <div className="glass-card text-center">
+        <p className="text-sm opacity-70">Aperte</p>
+        <p className="text-2xl font-bold">{aperte}</p>
       </div>
-    );
+
+      <div className="glass-card text-center">
+        <p className="text-sm opacity-70">In lavorazione</p>
+        <p className="text-2xl font-bold">{lavorazione}</p>
+      </div>
+
+      <div className="glass-card text-center">
+        <p className="text-sm opacity-70">Completate</p>
+        <p className="text-2xl font-bold">{completate}</p>
+      </div>
+
+    </div>
+
+    <h3 className="text-xl font-semibold mb-4">
+      Pratiche
+    </h3>
+
+    <div className="space-y-4">
+
+      {cases.map((c) => (
+
+        <div key={c.id} className="opera-card">
+
+          <div className="flex justify-between mb-2">
+
+            <span className="font-semibold">
+              #{c.id} — {c.cliente}
+            </span>
+
+            <span className="text-sm opacity-70">
+              {c.stato}
+            </span>
+
+          </div>
+
+          <p>Consulente: {c.consulente || "—"}</p>
+
+          <p>Fonte: {c.fonte.nome}</p>
+
+          {!c.consulente && (
+            <button
+              className="mt-3 opera-btn"
+              onClick={() => autoAssign(c.id)}
+            >
+              Auto assegna
+            </button>
+          )}
+
+        </div>
+      ))}
+
+    </div>
+
+    <button
+      className="mt-8 opera-btn"
+      onClick={() => setUser(null)}
+    >
+      Logout
+    </button>
+
+  </Page>
+);;
   }
 
   /* -------------------- CONSULENTE -------------------- */
@@ -920,11 +927,7 @@ const myCases = cases.filter(
 
 if (user?.role === "hub") {
 
-  const myCases = cases.filter(
-    (c) =>
-      c.stato === STATUS.COMPLETATA &&
-      c.ente === user.ente
-  );
+const myCases = completedForHub;
     
     return (
       <div style={{ padding: 20 }}>
