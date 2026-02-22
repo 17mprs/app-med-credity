@@ -27,11 +27,7 @@ const STATUS = {
   INVIATA: "inviata",
 } as const;
 
-type CaseStatus =
-  | "aperta"
-  | "in_lavorazione"
-  | "completata"
-  | "inviata";
+type CaseStatus = typeof STATUS[keyof typeof STATUS];
 
 type FonteTipo = "consulente" | "partner" | "struttura";
 
@@ -179,7 +175,7 @@ const MOCK_CASES: Case[] = [
   tipo: "consulente",
   nome: "Paolo",
 },
-    stato: STATUS.IN_LAVORAZIONE,
+    stato: STATUS.LAVORAZIONE,
     consulente: "Paolo",
     docs: {
       ...defaultDocs(),
@@ -273,7 +269,7 @@ function countOpenCasesFor(name: string, cases: Case[]) {
   return cases.filter(
     (c) =>
       c.consulente === name &&
-      (c.stato === "aperta" || c.stato === "in_lavorazione")
+      (c.stato === STATUS.APERTA || c.stato === STATUS.LAVORAZIONE)
   ).length;
 }
 
@@ -330,7 +326,7 @@ const [cases, setCases] = useState<Case[]>(() => {
       nome: "Non assegnata",
     },
   }));
-});
+}); 
   
 const [consultants] = useState<Consultant[]>(() =>
   loadJSON(LS_KEYS.consultants, MOCK_CONSULTANTS)
@@ -341,11 +337,17 @@ useEffect(() => saveJSON(LS_KEYS.activeConsultant, activeConsultant), [activeCon
 useEffect(() => saveJSON(LS_KEYS.activeClientCaseId, activeClientCaseId), [activeClientCaseId]);
 useEffect(() => saveJSON(LS_KEYS.consultants, consultants), [consultants]);
 
+const completedForHub = useMemo(() => {
+  if (hubUser.role === "master") {
+    return cases.filter((c) => c.stato === STATUS.COMPLETATA);
+  }
+
   return cases.filter(
     (c) =>
-      c.stato === "completata" &&
+      c.stato === STATUS.COMPLETATA &&
       c.ente === hubUser.ente
   );
+
 }, [cases, hubUser]);
 
   /* ----------- ADMIN: AUTO ASSIGN ----------- */
@@ -364,7 +366,7 @@ function autoAssign(caseId: number) {
   setCases((prev) => {
     let updated = prev.map((c) =>
       c.id === caseId
-        ? { ...c, consulente: chosen.name, stato: STATUS.IN_LAVORAZIONE }
+        ? { ...c, consulente: chosen.name, stato: STATUS.LAVORAZIONE }
         : c
     );
 
@@ -397,7 +399,7 @@ function autoAssign(caseId: number) {
         };
 
         // se cambia la checklist, la pratica non può essere completata automaticamente
-        if (updated.stato === "completata") updated.stato = "in_lavorazione";
+        if (updated.stato === "completata") updated.stato = STATUS.LAVORAZIONE;
         return updated;
       })
     );
@@ -444,7 +446,7 @@ function autoAssign(caseId: number) {
         // reject = uploaded true ma approved false, e rimuovo fileName (demo)
         return {
           ...c,
-          stato: STATUS.IN_LAVORAZIONE,
+          stato: STATUS.LAVORAZIONE,
           docs: {
             ...c.docs,
             [doc]: { ...s, uploaded: false, approved: false, fileName: undefined },
@@ -466,7 +468,7 @@ function uploadDoc(caseId: number, doc: DocType, fileName: string) {
 
       return {
         ...c,
-        stato: STATUS.IN_LAVORAZIONE,
+        stato: STATUS.LAVORAZIONE,
         docs: {
           ...c.docs,
           [doc]: { ...s, uploaded: true, approved: false, fileName },
@@ -571,8 +573,8 @@ function uploadDoc(caseId: number, doc: DocType, fileName: string) {
 
   if (user?.role === "admin") {
     const aperte = cases.filter((c) => c.stato === "aperta").length;
-    const lavorazione = cases.filter((c) => c.stato === "in_lavorazione").length;
-    const completate = cases.filter((c) => c.stato === "completata").length;
+const lavorazione = cases.filter((c) => c.stato === STATUS.LAVORAZIONE).length;
+    const completate = cases.filter((c) => c.stato === STATUS.COMPLETATA).length;
 
     return (
       <div style={{ padding: 20 }}>
@@ -620,7 +622,7 @@ function uploadDoc(caseId: number, doc: DocType, fileName: string) {
             <b>#{c.id}</b> — {c.cliente}
             <br />
             Stato: {c.stato}{" "}
-{c.stato === "completata" && (
+{c.stato === STATUS.COMPLETATA && (
   <span style={{ marginLeft: 8, padding: "2px 8px", border: "1px solid #666", borderRadius: 999 }}>
     ✅ Pronta HUB
   </span>
@@ -674,9 +676,9 @@ function uploadDoc(caseId: number, doc: DocType, fileName: string) {
 
 if (user?.role === "consulente") {
 
-  const myCases = cases.filter(
-    (c) => c.consulente === user.consulente
-  );
+const myCases = cases.filter(
+  (c) => c.consulente === user.consulente
+);
 
   return (
     <div style={{ padding: 20 }}>
@@ -920,7 +922,7 @@ if (user?.role === "hub") {
 
   const myCases = cases.filter(
     (c) =>
-      c.stato === "completata" &&
+      c.stato === STATUS.COMPLETATA &&
       c.ente === user.ente
   );
     
@@ -948,7 +950,7 @@ if (user?.role === "hub") {
             <br />
            Stato: {c.stato}
 
-{c.stato === "inviata" && (
+{c.stato === STATUS.INVIATA && (
   <span style={{ marginLeft: 8, color: "green" }}>
     📤 INVIATA
   </span>
@@ -979,7 +981,7 @@ if (user?.role === "hub") {
   /* Partner placeholder */
   return (
     <div style={{ padding: 20 }}>
-     <h2>Dashboard {{user && user.role.toUpperCase()}}</h2>
+      <h2>Dashboard</h2>
       <p>Area in costruzione</p>
       <button onClick={() => setUser(null)}>Logout</button>
     </div>
